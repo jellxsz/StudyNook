@@ -33,10 +33,43 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    public Optional<User> gerUserById(UUID id){
+    public Optional<User> getUserById(UUID id){
         return userRepository.findById(id);
     }
 
     public Optional<User> getUserByEmail(String email) {return userRepository.findByEmail(email); }
+
+    public User updateProfile(UUID userId, String newUsername, String newEmail){
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Korisnik nije pronađen!"));
+
+        if(!user.getUsername().equals(newUsername)){
+            userRepository.findByUsername(newUsername).ifPresent(existing -> {
+                throw new IllegalStateException("Korisničko ime je već zauzeto!");
+            });
+            user.setUsername(newUsername);
+        }
+
+        if(!user.getEmail().equals(newEmail)){
+            userRepository.findByEmail(newEmail).ifPresent(existing -> {
+                throw new IllegalStateException("Email je već zauzeto!");
+            });
+            user.setEmail(newEmail);
+        }
+
+        return userRepository.save(user);
+    }
+
+    public void changePassword(UUID userId, String currentPassword, String newPassword){
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Korisnik nije pronađen!"));
+
+        if(!passwordEncoder.matches(currentPassword, user.getPasswordHash())){
+            throw new IllegalStateException("Trenutna lozinka nije tačna");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+    }
 
 }
