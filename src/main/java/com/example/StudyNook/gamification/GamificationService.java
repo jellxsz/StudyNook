@@ -1,6 +1,8 @@
 package com.example.StudyNook.gamification;
 
+import com.example.StudyNook.common.event.AchievementUnlockedEvent;
 import com.example.StudyNook.common.event.StudySessionCompletedEvent;
+import com.example.StudyNook.common.event.AchievementUnlockedEvent;
 import com.example.StudyNook.user.User;
 import com.example.StudyNook.user.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +26,9 @@ public class GamificationService {
 
     @Autowired
     private AchievementUnlockRepository achievementUnlockRepository;
+
+    @Autowired
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     public void addStudyProgress(UUID userId, int minutesStudied){
         User user = userRepository.findById(userId).orElseThrow(() -> new IllegalArgumentException("Korisnik nije pronađen!"));
@@ -61,6 +66,8 @@ public class GamificationService {
 
                     user.setCoins(user.getCoins() + achievement.getRewardCoins());
                     userRepository.save(user);
+
+                    eventPublisher.publishEvent(new AchievementUnlockedEvent(user.getId(), achievement.getName()));
                 }
             }
         }
